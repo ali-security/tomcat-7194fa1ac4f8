@@ -1242,6 +1242,8 @@ public final class OpenSSLEngine extends SSLEngine implements SSLUtil.ProtocolIn
                             }
                         }
                     }
+                } else {
+                    X509_STORE_CTX_set_error(x509ctx, X509_V_ERR_UNABLE_TO_GET_CRL());
                 }
             }
         }
