@@ -278,6 +278,52 @@ public class TestMapper extends LoggingBaseTest {
     }
 
     @Test
+    public void testMapTrailingPeriod() throws Exception {
+        MappingData mappingData = new MappingData();
+        MessageBytes host = MessageBytes.newInstance();
+        host.setString("iowejoiejfoiew.");
+        MessageBytes uri = MessageBytes.newInstance();
+        uri.setString("/foo/bar/blah/bobou/foo");
+        uri.toChars();
+        uri.getCharChunk().setLimit(-1);
+
+        // Absolute host name maps to the same host as the host name without the trailing period
+        mapper.map(host, uri, null, mappingData);
+        Assert.assertNotNull(mappingData.host);
+        Assert.assertEquals("blah7", mappingData.host.getName());
+        Assert.assertEquals("context2", mappingData.context.getName());
+        Assert.assertEquals("wrapper5", mappingData.wrapper.getName());
+        // The host name must be restored after mapping
+        Assert.assertEquals("iowejoiejfoiew.", host.getCharChunk().toString());
+
+        // Mixed case absolute host name
+        mappingData.recycle();
+        MessageBytes mixedCase = MessageBytes.newInstance();
+        mixedCase.setString("IoweJoiejFoiew.");
+        mapper.map(mixedCase, uri, null, mappingData);
+        Assert.assertNotNull(mappingData.host);
+        Assert.assertEquals("blah7", mappingData.host.getName());
+        Assert.assertEquals("IoweJoiejFoiew.", mixedCase.getCharChunk().toString());
+
+        // Absolute host name that matches a wild card host
+        mappingData.recycle();
+        MessageBytes wildcard = MessageBytes.newInstance();
+        wildcard.setString("foo.net.");
+        mapper.map(wildcard, uri, null, mappingData);
+        Assert.assertNotNull(mappingData.host);
+        Assert.assertEquals("blah16", mappingData.host.getName());
+        Assert.assertEquals("foo.net.", wildcard.getCharChunk().toString());
+
+        // An empty host name must not trigger an error and maps to the default host
+        mappingData.recycle();
+        MessageBytes empty = MessageBytes.newInstance();
+        empty.setString("");
+        mapper.map(empty, uri, null, mappingData);
+        Assert.assertNotNull(mappingData.host);
+        Assert.assertEquals("blah3", mappingData.host.getName());
+    }
+
+    @Test
     public void testAddRemoveContextVersion() throws Exception {
         final String hostName = "iowejoiejfoiew";
         final int iowPos = 4;
