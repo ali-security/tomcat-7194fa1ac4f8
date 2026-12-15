@@ -45,11 +45,12 @@ import org.easymock.IMocksControl;
 public class TestLoadBalancerDrainingValve {
 
     @Parameters(name = "{index}: activation[{0}], validSessionID[{1}], expectInvokeNext[{2}], enableIgnore[{3}], " +
-            "queryString[{4}]")
+            "leadingSlashes[{4}], queryString[{5}], sessionIdInUri[{8}]")
     public static Collection<Object[]> parameters() {
 
         String[] jkActivations = new String[] { "ACT", "DIS" };
         Boolean[] booleans = new Boolean[] { Boolean.TRUE, Boolean.FALSE };
+        String[] leadingSlashesValues = new String[] { "", "/", "//", "/\\", "\\/", "//\\\\", "\\\\" };
         String[] queryStrings = new String[] { null, "foo=bar" };
 
         List<Object[]> parameterSets = new ArrayList<>();
@@ -58,11 +59,16 @@ public class TestLoadBalancerDrainingValve {
                 for (Boolean enableIgnore : booleans) {
                     Boolean expectInvokeNext = Boolean.valueOf(
                             "ACT".equals(jkActivation) || enableIgnore.booleanValue() || validSessionId.booleanValue());
-                    for (String queryString : queryStrings) {
-                        for (Boolean secureRequest : booleans) {
-                            for (Boolean secureSessionConfig : booleans) {
-                                parameterSets.add(new Object[] { jkActivation, validSessionId, expectInvokeNext,
-                                        enableIgnore, queryString, secureRequest, secureSessionConfig });
+                    for (String leadingSlashes : leadingSlashesValues) {
+                        for (String queryString : queryStrings) {
+                            for (Boolean secureRequest : booleans) {
+                                for (Boolean secureSessionConfig : booleans) {
+                                    for (Boolean sessionIdInUri : booleans) {
+                                        parameterSets.add(new Object[] { jkActivation, validSessionId,
+                                                expectInvokeNext, enableIgnore, leadingSlashes, queryString,
+                                                secureRequest, secureSessionConfig, sessionIdInUri });
+                                    }
+                                }
                             }
                         }
                     }
@@ -86,13 +92,19 @@ public class TestLoadBalancerDrainingValve {
     public boolean enableIgnore;
 
     @Parameter(4)
-    public String queryString;
+    public String leadingSlashes;
 
     @Parameter(5)
-    public Boolean secureRequest;
+    public String queryString;
 
     @Parameter(6)
+    public Boolean secureRequest;
+
+    @Parameter(7)
     public boolean secureSessionConfig;
+
+    @Parameter(8)
+    public boolean sessionIdInUri;
 
 
     @Test
@@ -140,7 +152,8 @@ public class TestLoadBalancerDrainingValve {
             cookies.add(cookie);
 
             EasyMock.expect(request.getRequestedSessionId()).andStubReturn(sessionId);
-            EasyMock.expect(request.getRequestURI()).andStubReturn(requestURI);
+            EasyMock.expect(request.getRequestURI()).andStubReturn(leadingSlashes +
+                    (sessionIdInUri ? ";" + sessionCookieName + "=" + sessionId : "") + requestURI);
             EasyMock.expect(request.getCookies()).andStubReturn(cookies.toArray(new Cookie[0]));
             EasyMock.expect(request.getContext()).andStubReturn(ctx);
             EasyMock.expect(ctx.getSessionCookieName()).andStubReturn(sessionCookieName);
